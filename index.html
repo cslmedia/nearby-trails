@@ -1,23 +1,24 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8">
 <title>附近步道</title>
-<meta name="claude:search" content="台灣步道查詢手機網頁。定位或輸入地名後，由近到遠列出方圓 1 到 50 公里內的步道，可依難度、時間、環狀和離車站遠近篩選。點進步道有完整路線圖、高度剖面、封閉公告、日落提醒和 Google 地圖導航。首頁是一張以查詢位置為中心的地形方位圖。又稱步道地圖、登山路線查詢。">
+<meta name="claude:search" content="台灣步道查詢手機網頁。定位或輸入地名後，由近到遠列出指定範圍內的步道，最遠可涵蓋全台，可依難度、時間、環狀和離車站遠近篩選。點進步道有完整路線圖、高度剖面、封閉公告、日落提醒和 Google 地圖導航。首頁是一張以查詢位置為中心的可拖動縮放的地形方位圖。又稱步道地圖、登山路線查詢。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="查附近的步道：路線圖、難度、爬升、時間和封閉公告，一頁看完再出門。">
 <meta name="theme-color" content="#17402f">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="附近步道"><link rel="icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
 </head><body>
 <header><div class="in">
-<h1>附近步道</h1>
+<div class="hd"><h1>附近步道</h1><button id="add" type="button" hidden>加到主畫面</button></div>
 <div class="where">
 <div class="mode" id="mode" role="group" aria-label="查詢位置的方式"><button type="button" data-m="auto">手機自動定位</button><button type="button" data-m="manual">手動輸入</button></div>
 <div class="loc" id="loc"><input id="place" type="search" autocomplete="off" enterkeyhint="search" placeholder="鄉鎮、公園、路名或地標" aria-label="查詢位置"><div id="sug" hidden></div></div>
 <p id="msg" role="status"></p></div>
-<div class="map"><div id="rad"><canvas id="base" aria-hidden="true"></canvas><svg id="radar" role="img" aria-label="步道方位圖，中心是查詢位置，上方是北方，底圖為地形與道路"></svg></div>
+<div class="map"><div id="rad"><canvas id="base" aria-hidden="true"></canvas><svg id="radar" role="img" aria-label="步道方位圖，中心是查詢位置，上方是北方，底圖為地形與道路。可用下方滑桿調整範圍"></svg></div>
+<div class="zm"><button id="zi" type="button" aria-label="放大地圖">＋</button><button id="zo" type="button" aria-label="縮小地圖">－</button></div><button id="bk" type="button" hidden>回原位置</button>
 <button id="pk" type="button" hidden></button></div>
-<div class="rng"><label for="r">方圓 <output id="ro" for="r"></output></label><input id="r" type="range" min="1" max="50" step="1"><div class="pre" id="pre"></div></div>
+<div class="rng"><label for="r">方圓 <output id="ro" for="r"></output></label><input id="r" type="range" min="0" max="1000" step="1"><p class="tip">拖動地圖可換中心，兩指可縮放。</p><div class="pre" id="pre"></div></div>
 </div></header>
 <main>
 <div class="lv" id="lv" role="group" aria-label="難度篩選，可複選"></div>
@@ -39,6 +40,7 @@
 <p class="end">本站整理公開資料供行程參考，不能取代現場公告和你的判斷。山上遇險請撥 112 或 119。</p>
 </div></footer>
 <dialog id="det" aria-labelledby="dn"></dialog>
+<dialog id="how" aria-labelledby="ht"><h2 id="ht">加到主畫面</h2><div id="hs"></div><button type="button" class="wide" id="hx">知道了</button></dialog>
 <div id="toast" role="status"></div>
 <script>window.MAP=(k,o)=>(window.MAP0=[k,o]);window.RT=(k,o)=>{}</script>
 <script src="map/roads.js"></script><script src="net/index.js"></script><script src="data.js"></script><script src="app.js"></script>

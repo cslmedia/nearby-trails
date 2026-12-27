@@ -53,18 +53,19 @@ window.MAP=(k,o)=>{ // 座標存成「經差,緯差」的累加整數
   ROAD[k]=o;redraw();
 };
 const img=f=>{if(!IMG[f]){const i=IMG[f]=new Image;i.onload=()=>{i.ok=1;redraw()};i.src='map/'+f+'.webp'}return IMG[f].ok&&IMG[f]};
+const CITY='臺北,25.04,121.53 新竹,24.80,120.99 臺中,24.15,120.68 花蓮,23.98,121.58 高雄,22.65,120.32 臺東,22.77,121.11 嘉義,23.48,120.45 宜蘭,24.74,121.74 臺南,23.02,120.21 南投,23.90,120.82 桃園,24.96,121.22 苗栗,24.56,120.80 雲林,23.71,120.43 屏東,22.55,120.60 基隆,25.13,121.74 彰化,24.05,120.48 恆春,22.00,120.76 澎湖,23.57,119.58 金門,24.45,118.36 馬祖,26.16,119.95 蘭嶼,22.05,121.55 綠島,22.66,121.49'.split(' ').map(s=>{const[n,y,x]=s.split(',');return[n,+y,+x]});
 function base(w,H,c){
   const v=$('base'),R=Math.min(devicePixelRatio||1,2),W=Math.round(w*R),h=Math.round(H*R);if(v.width!=W||v.height!=h){v.width=W;v.height=h}
   const g=v.getContext('2d');g.setTransform(R,0,0,R,0,0);g.clearRect(0,0,w,H);
   const[a,b]=st.p,k=c/st.r*111.195,kx=k*Math.cos(a*Math.PI/180),X=l=>w/2+(l-b)*kx,Y=l=>H/2-(l-a)*k;
-  const inside=a>BOX[0]&&a<BOX[2]&&b>BOX[1]&&b<BOX[3],fine=st.r<=15||!inside,D=st.r/111.195,Dx=D/Math.cos(a*Math.PI/180),keys=[];
+  const inside=a>BOX[0]&&a<BOX[2]&&b>BOX[1]&&b<BOX[3],fine=st.r<=15,D=st.r/111.195,Dx=D/Math.cos(a*Math.PI/180),keys=[];
   g.save();g.beginPath();g.arc(w/2,H/2,c,0,7);g.clip();g.fillStyle='#0c2836';g.fillRect(0,0,w,H);
   const put=(i,la0,lo0,la1,lo1)=>i&&g.drawImage(i,X(lo0),Y(la1),X(lo1)-X(lo0)+.6,Y(la0)-Y(la1)+.6);
-  if(inside)put(img('taiwan'),BOX[0],BOX[1],BOX[2],BOX[3]);
-  if(fine)for(let i=Math.floor((a-D)*2);i<=Math.floor((a+D)*2);i++)for(let j=Math.floor((b-Dx)*2);j<=Math.floor((b+Dx)*2);j++){
-    const n=i+'_'+j;if(!CELLS.has(n))continue;
+  if(inside||!fine)put(img('taiwan'),BOX[0],BOX[1],BOX[2],BOX[3]);
+  if(!fine)keys.push('all');
+  for(let i=Math.floor((a-D)*2);i<=Math.floor((a+D)*2);i++)for(let j=Math.floor((b-Dx)*2);j<=Math.floor((b+Dx)*2);j++){
+    const n=i+'_'+j;if(!CELLS.has(n)||!fine&&i<51&&j>238)continue;
     put(img('t'+n),i/2,j/2,i/2+.5,j/2+.5);if(!(n in ROAD)){ROAD[n]=null;js('map/r'+n+'.js').catch(()=>{delete ROAD[n]})}keys.push(n)}
-  else keys.push('all');
   g.fillStyle='#0a171330';g.fillRect(0,0,w,H);g.lineJoin=g.lineCap='round';
   const sty={T:[1,'#efe6c880'],S:[1.5,'#f4ebcdb8'],P:[2.2,'#fbf3d6'],M:[3.2,'#fff']},use=!fine?'PM':st.r<=8?'TSPM':'SPM',tags=[];
   for(const q of use){
@@ -72,7 +73,7 @@ function base(w,H,c){
     for(const n of keys)for(const[f,l]of(ROAD[n]||{})[q]||[]){
       l.forEach(([y,x],i)=>i?P.lineTo(X(x),Y(y)):P.moveTo(X(x),Y(y)));
       if(f&&q!='T')for(const[y,x]of l){const u=X(x)-w/2,t=Y(y)-H/2,d=Math.hypot(u,t);if(d<c*.85&&d>c*.2){tags.push([q,f,u+w/2,t+H/2,d]);break}}}
-    const[z,co]=sty[q],m=st.r>30?.7:1;if(q!='T'){g.strokeStyle='#0a1713b0';g.lineWidth=z*m+2;g.stroke(P)}g.strokeStyle=co;g.lineWidth=z*m;g.stroke(P);
+    const[z,co]=sty[q],m=st.r>150?.4:st.r>30?.7:1;if(q!='T'){g.strokeStyle='#0a1713b0';g.lineWidth=z*m+2;g.stroke(P)}g.strokeStyle=co;g.lineWidth=z*m;g.stroke(P);
   }
   // 路線編號與鄉鎮名，互相重疊的不畫
   const box=[],seen=new Set,put2=(t,x,y,sz,bg)=>{g.font=`${bg?700:500} ${sz}px "Noto Sans TC",sans-serif`;const m=g.measureText(t).width/2+4,e=[x-m,y-sz*.75,x+m,y+sz*.75];
@@ -80,8 +81,9 @@ function base(w,H,c){
     if(bg){g.fillStyle='#f7f1dc';g.beginPath();g.roundRect?g.roundRect(e[0],e[1],e[2]-e[0],e[3]-e[1],3):g.rect(e[0],e[1],e[2]-e[0],e[3]-e[1]);g.fill();g.fillStyle='#14261f';g.fillText(t,x,y+.5)}
     else{g.strokeStyle='#0a1713d0';g.lineWidth=3.5;g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}return 1};
   box.push([w/2-14,H/2-14,w/2+14,H/2+14],[w/2,H/2-c,w/2+50,H/2-c+22],[w/2,H/2-c/2-18,w/2+50,H/2-c/2]);
-  let n=0;for(const t of TOWNS.filter(t=>t[1]>4).map(t=>[dist(st.p,[t[2],t[3]]),t]).filter(e=>e[0]<st.r*.85).sort((a,b)=>a[0]-b[0]))if(n<7&&put2(t[1][0],X(t[1][3]),Y(t[1][2]),13))n++;
-  n=0;for(const o of['M','P','S'])for(const[q,f,x,y]of tags)if(q==o&&n<9&&!seen.has(f)&&put2(f,x,y,11,1)){seen.add(f);n++}
+  let n=0;if(st.r>60)for(const[t,y,x]of CITY){if(dist(st.p,[y,x])<st.r*.95)put2(t,X(x),Y(y),st.r>250?12:13)}
+  else for(const t of TOWNS.filter(t=>t[1]>4).map(t=>[dist(st.p,[t[2],t[3]]),t]).filter(e=>e[0]<st.r*.85).sort((a,b)=>a[0]-b[0]))if(n<7&&put2(t[1][0],X(t[1][3]),Y(t[1][2]),13))n++;
+  n=0;if(st.r<=150)for(const o of['M','P','S'])for(const[q,f,x,y]of tags)if(q==o&&n<9&&!seen.has(f)&&put2(f,x,y,11,1)){seen.add(f);n++}
   g.restore();
 }
 const CC=[,'#8be09a','#8cc6fa','#ffb84d','#ff8a7d'];
@@ -99,9 +101,10 @@ function radar(){
     for(const e of v){const r=route(e.t);if(!r)continue;const d=[...r.L,...r.X].map(g=>'M'+g.filter((_,i)=>st.r<6||i%2==0||i==g.length-1).map(p=>X(p[1])+' '+Y(p[0])).join('L')).join(''),on=e.i==pick;if(!d)continue;
       o+=`<path d="${d}" stroke="#0a1713" stroke-opacity=".6" stroke-width="${on?7:4}"/><path d="${d}" stroke="${on?'#fff':CC[e.t.lv]}" stroke-width="${on?4:2}"/>`}
     o+='</g>'}
-  for(const e of v){const b=bear(st.p,e.h),q=c*e.d/st.r,on=e.i==pick;
-    o+=`<circle data-i="${e.i}" cx="${(x+q*Math.sin(b)).toFixed(1)}" cy="${(y-q*Math.cos(b)).toFixed(1)}" r="${on?9:v.length>400?2.5:v.length>150?3.5:4.5}" fill="${CC[e.t.lv]}" stroke="${on?'#fff':'#0a1713'}" stroke-width="${on?3:1}"/>`}
-  o+=`<circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0a1713" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3.5" fill="#d3352b"/><text x="${x+5}" y="${y-c/2-4}">${st.r/2} km</text><text x="${x+5}" y="${y-c+16}">${st.r} km</text>`;
+  for(const e of v){const on=e.i==pick;
+    o+=`<circle data-i="${e.i}" cx="${X(e.h[1])}" cy="${Y(e.h[0])}" r="${on?9:v.length>1000?1.6:v.length>400?2.5:v.length>150?3.5:4.5}" fill="${CC[e.t.lv]}" stroke="${on?'#fff':'#0a1713'}" stroke-width="${on?3:1}"/>`}
+  o+=`<circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0a1713" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3.5" fill="#d3352b"/><text x="${x+5}" y="${y-c/2-4}">${+(st.r/2).toFixed(1)} km</text><text x="${x+5}" y="${y-c+16}">${st.r} km</text>`;
+  if(st.home&&dist(st.p,st.home.p)<st.r)o+=`<circle cx="${X(st.home.p[1])}" cy="${Y(st.home.p[0])}" r="7" fill="#1668d6" stroke="#fff" stroke-width="3"/>`;
   s.innerHTML=o;
 }
 const span=t=>!t.mx?hm(t.mi):t.mx<=90?`${t.mi}～${t.mx} 分`:t.mi>=60?`${+(t.mi/60).toFixed(1)}～${+(t.mx/60).toFixed(1)} 小時`:`${hm(t.mi)}～${+(t.mx/60).toFixed(1)} 小時`;
@@ -113,9 +116,13 @@ function card({t,i,d,h}){
 ${s?`<span class="st${s.y==3?' x':''}">${esc(s.n)}</span>`:''}<div class="ln"><span class="g" style="--c:var(--l${t.lv})">${LV[t.lv]}</span>　<b>${facts(t)}</b></div>
 <div class="ln">${[esc(t.a),tl].filter(Boolean).join('・')}</div></button></li>`;
 }
+// 範圍 1～500 公里，滑桿用對數刻度，近距離才調得細
+const RMAX=500,fit=v=>{v=Math.min(RMAX,Math.max(1,v));return v<10?Math.round(v*10)/10:Math.round(v)};
+const whole=()=>{let m=0;for(const t of TRAILS)m=Math.max(m,Math.min(...t.h.map(h=>dist(st.p,h))));return fit(Math.ceil(m/10+.1)*10)};
+function range(){$('r').value=Math.log(st.r)/Math.log(RMAX)*1e3;$('r').setAttribute('aria-valuetext',st.r+' 公里');$('ro').textContent=st.r+' 公里'}
 function draw(){
-  calc();$('r').value=st.r;$('ro').textContent=st.r+' 公里';$('sort').value=st.sort;
-  $('pre').innerHTML=[3,5,10,20,50].map(v=>`<button type="button" data-r="${v}" aria-pressed="${v==st.r}">${v} 公里</button>`).join('');
+  calc();range();$('bk').hidden=!st.home;$('sort').value=st.sort;
+  $('pre').innerHTML=[5,10,30,100,0].map(v=>`<button type="button" data-r="${v||whole()}" aria-pressed="${(v||whole())==st.r}">${v?v+' 公里':'全台'}</button>`).join('');
   $('lv').innerHTML=[1,2,3,4].map(v=>`<button type="button" data-v="${v}" style="--c:var(--l${v})" aria-pressed="${st.lv.includes(v)}">${LV[v]}<span>${res.filter(e=>e.t.lv==v).length} 條</span></button>`).join('');
   $('fl').innerHTML=FL.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${st.f.includes(k)}">${l}</button>`).join('');
   const s=st.sort;shown=res.filter(e=>st.lv.includes(e.t.lv)).sort((a,b)=>s=='d'?a.d-b.d:((a.t[s]??999)-(b.t[s]??999))||a.d-b.d);
@@ -126,13 +133,13 @@ function draw(){
   peek();radar();save();
 }
 function peek(){const b=$('pk');b.hidden=pick==null;if(pick==null)return;const t=TRAILS[pick],e=shown.find(e=>e.i==pick);b.innerHTML=`<span><b>${esc(t.n)}</b><small>${LV[t.lv]}・${facts(t)}・離這裡 ${fk(e.d)}</small></span><i>看路線</i>`}
-function go(p,name){st.p=p;st.name=name;n=30;pick=null;$('place').value='';$('sug').hidden=true;say('目前位置：'+name);draw()}
-const near=p=>{let b,m=1e9;for(const t of TOWNS){const d=dist(p,[t[2],t[3]]);if(t[1]>4&&d<m){m=d;b=t}}return m<60?b[4]+'附近':'台灣以外，附近沒有資料'};
+function go(p,name){st.home=null;st.p=p;st.name=name;n=30;pick=null;$('place').value='';$('sug').hidden=true;say('目前位置：'+name);draw()}
+const near=p=>{let b,m=1e9;for(const t of TOWNS){const d=dist(p,[t[2],t[3]]);if(t[1]>4&&d<m){m=d;b=t}}return m<60?(b[4]||b[0])+'附近':'海上'};
 function gps(){
   if(framed){say('這個頁面讀不到手機位置，請改用手動輸入。');return}
   if(!navigator.geolocation||!isSecureContext){say('這個瀏覽器不支援定位，請改用手動輸入。');return}
-  say('定位中…');
-  navigator.geolocation.getCurrentPosition(o=>{const p=me=[o.coords.latitude,o.coords.longitude];go(p,`${near(p)}（誤差約 ${Math.round(o.coords.accuracy)} 公尺）`)},
+  say('定位中…');moved=0;
+  navigator.geolocation.getCurrentPosition(o=>{const p=me=[o.coords.latitude,o.coords.longitude];const s=`${near(p)}（誤差約 ${Math.round(o.coords.accuracy)} 公尺）`;if(moved){st.home={p,name:s};draw()}else go(p,s)},
     e=>say((e.code==1?'沒有定位權限。請到瀏覽器設定允許，或改用手動輸入。':'定位失敗。請到空曠處再按一次，或改用手動輸入。')+'先顯示'+st.name+'。'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 const byD=(a,b)=>dist(me||st.p,a.p)-dist(me||st.p,b.p);
@@ -315,8 +322,30 @@ function mode(m,run){
   st.mode=m;for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m==m);
   $('loc').hidden=m!='manual';save();if(m=='auto'&&run)gps();
 }
-$('mode').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mode(m,1);if(m=='manual'){say('目前位置：'+st.name);$('place').focus()}};
-$('r').oninput=e=>{st.r=+e.target.value;n=30;draw()};
+$('mode').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mode(m,1);if(m=='manual'){say((st.home?'地圖中心：':'目前位置：')+st.name);$('place').focus()}};
+$('r').oninput=e=>{st.r=fit(RMAX**(e.target.value/1e3));n=30;draw()};
+// 方位圖手勢：單指拖動換中心，兩指縮放範圍；過程只重畫圖，放開才更新清單
+let moved=0,drag=0,ges;const PT=new Map,R_=$('radar');
+const live_=()=>{calc();range();redraw()};
+const settle=()=>{n=30;st.name=near(st.p);say(st.home?`地圖中心：${st.name}，距離從這裡算`:'目前位置：'+st.name);draw()};
+function grab(){const q=[...PT.values()],m=[0,1].map(i=>q.reduce((s,p)=>s+p[i],0)/q.length);ges=q.length?{m,p:st.p,r:st.r,d:q[1]?Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]):0}:null}
+R_.addEventListener('pointerdown',e=>{if(e.button||PT.size>1)return;if(!PT.size)drag=0;PT.set(e.pointerId,[e.clientX,e.clientY]);R_.setPointerCapture(e.pointerId);grab()});
+R_.addEventListener('pointermove',e=>{
+  if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);
+  const q=[...PT.values()],mx=q.reduce((s,p)=>s+p[0],0)/q.length,my=q.reduce((s,p)=>s+p[1],0)/q.length,dx=mx-ges.m[0],dy=my-ges.m[1];
+  if(!drag){if(q.length<2&&Math.hypot(dx,dy)<7)return;drag=q.length<2?1:2}
+  if(q[1]&&ges.d)st.r=fit(ges.r*ges.d/Math.max(20,Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1])));
+  if(Math.hypot(dx,dy)>=7||drag==3){drag=3;const k=(Math.min(R_.clientWidth,R_.clientHeight)/2-18)/st.r*111.195;
+    if(!st.home)st.home={p:st.p,name:st.name};moved=1;
+    st.p=[Math.min(26.5,Math.max(21.7,ges.p[0]+dy/k)),Math.min(122.3,Math.max(118.1,ges.p[1]-dx/k/Math.cos(ges.p[0]*Math.PI/180)))]}
+  live_();
+});
+const drop=e=>{if(!PT.delete(e.pointerId))return;grab();if(PT.size||!drag)return;if(drag==3)settle();else{n=30;draw()}};
+for(const k of['pointerup','pointercancel'])R_.addEventListener(k,drop);
+const zoom=f=>{st.r=fit(st.r*f);n=30;draw()};let wt;
+$('zi').onclick=()=>zoom(1/1.5);$('zo').onclick=()=>zoom(1.5);
+$('bk').onclick=()=>go(st.home.p,st.home.name);
+$('rad').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();st.r=fit(st.r*Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.006));live_();clearTimeout(wt);wt=setTimeout(()=>{n=30;draw()},250)},{passive:false});
 $('pre').onclick=e=>{if(e.target.dataset.r){st.r=+e.target.dataset.r;n=30;draw()}};
 const tog=(k,v)=>{st[k]=st[k].includes(v)?st[k].filter(x=>x!=v):[...st[k],v];n=30;draw()};
 $('lv').onclick=e=>{const b=e.target.closest('button');if(b)tog('lv',+b.dataset.v)};
@@ -325,12 +354,31 @@ $('sort').onchange=e=>{st.sort=e.target.value;n=30;draw()};
 $('more').onclick=()=>{n+=30;draw()};
 $('list').onclick=e=>{const b=e.target.closest('[data-o]');if(b)open(+b.dataset.o)};
 $('pk').onclick=()=>pick!=null&&open(pick);
-$('radar').onclick=e=>{const b=$('radar').getBoundingClientRect();let m=26,k=null;for(const c of $('radar').querySelectorAll('[data-i]')){const d=Math.hypot(+c.getAttribute('cx')-(e.clientX-b.left),+c.getAttribute('cy')-(e.clientY-b.top));if(d<m){m=d;k=+c.dataset.i}}pick=k;peek();radar()};
-say('目前位置：'+st.name);draw();MAP(...MAP0);
+$('radar').onclick=e=>{if(drag)return;const b=$('radar').getBoundingClientRect();let m=26,k=null;for(const c of $('radar').querySelectorAll('[data-i]')){const d=Math.hypot(+c.getAttribute('cx')-(e.clientX-b.left),+c.getAttribute('cy')-(e.clientY-b.top));if(d<m){m=d;k=+c.dataset.i}}pick=k;peek();radar()};
+say((st.home?'地圖中心：':'目前位置：')+st.name);draw();MAP(...MAP0);
 const ro=new ResizeObserver(redraw);ro.observe($('radar'));
 addEventListener('popstate',byHash);addEventListener('hashchange',byHash);byHash();
 // 內嵌在 claude.ai 時瀏覽器不給定位；獨立網站預設自動定位。點分享連結進來的人先看步道，不急著要定位
 mode(framed?'manual':st.mode||'auto',cur==null);
 if(!framed)loadLive();
+// 加到主畫面：能直接安裝就跳安裝視窗，不能的顯示步驟
+{
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),inapp=/Line\/|FBAN|FBAV|Instagram/i.test(ua);
+  const on=matchMedia('(display-mode: standalone)').matches||navigator.standalone,b=$('add');let ask=null;
+  b.hidden=!!on||framed;if(!ios&&!and)b.textContent='加到桌面';
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+  addEventListener('appinstalled',()=>{b.hidden=true;toast('加好了，之後點圖示就能開')});
+  const steps=()=>inapp?['點右上角或右下角的選單。',`選「用${ios?'Safari':'Chrome'}開啟」或「用預設瀏覽器開啟」。`,'在瀏覽器裡再按一次「加到主畫面」。']
+    :ios?['點瀏覽器的「分享」按鈕（方框加向上箭頭）。找不到的話，先點「⋯」。','往下滑，選「加入主畫面」。','按右上角「加入」。']
+    :and?['點瀏覽器右上角的「⋮」選單。','選「加到主畫面」或「安裝應用程式」。','按「安裝」或「新增」。']
+    :/Macintosh/.test(ua)&&!/Chrome|Firefox/.test(ua)?['點上方選單列的「檔案」。','選「加入 Dock」。','按「加入」。']
+    :/Firefox/.test(ua)?['Firefox 不一定支援安裝網站，建議改用 Chrome 或 Edge 開啟這一頁。','再按一次「加到桌面」。']
+    :['點瀏覽器右上角的選單。','Chrome 選「投放、儲存及分享」，Edge 選「更多工具」或「應用程式」。','選「安裝」這個網站，圖示會出現在桌面或開始功能表。'];
+  b.onclick=async()=>{
+    if(ask){const e=ask;ask=null;e.prompt();const c=await e.userChoice;if(c.outcome=='accepted')b.hidden=true;return}
+    $('ht').textContent=b.textContent;$('hs').innerHTML='<ol>'+steps().map(s=>`<li>${s}</li>`).join('')+'</ol>';$('how').showModal();
+  };
+  $('hx').onclick=()=>$('how').close();$('how').onclick=e=>{if(e.target==$('how'))$('how').close()};
+}
 if('serviceWorker'in navigator&&!framed&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

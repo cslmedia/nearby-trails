@@ -1,5 +1,6 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const J=window.LOG||{on:false,has:()=>false};
 const LV=[,'輕鬆','一般','進階','挑戰'],framed=self!==top;
 let st={p:[24.9886,121.5706],name:'臺北市文山區（範例）',r:10,lv:[1,2,3,4],f:[],sort:'d'},n=30,res=[],shown=[],pick=null,cur=null;
 try{const s=JSON.parse(localStorage.trail||'null');if(s&&s.p&&s.lv)st={...st,...s,sort:'d'}}catch{}
@@ -33,7 +34,7 @@ async function loadLive(){
 const stat=t=>{if(t.src!='f'||!live)return;const s=live.s[t.u.slice(1)];if(s)return s;const p=live.p?.find(x=>x.includes('森林遊樂區')&&t.n.includes(x.replace('國家森林遊樂區','')));return p&&{y:3,n:'園區休園',t:p+'目前休園。',d:''}};
 
 const round2=t=>t.mi?(t.mx||t.mi)*(t.lp?1:2):null; // 來回時間，取較慢的估計
-const FL=[['q','來回 2 小時內',e=>{const v=round2(e.t);return v&&v<=120}],['o','環狀',e=>e.t.lp],['s','近車站',e=>e.t.st&&e.t.st[1]<=1],['c','不看封閉',e=>stat(e.t)?.y!=3],['v','收藏',e=>fav.has(e.t.u)]];
+const FL=[['q','來回 2 小時內',e=>{const v=round2(e.t);return v&&v<=120}],['o','環狀',e=>e.t.lp],['s','近車站',e=>e.t.st&&e.t.st[1]<=1],['c','不看封閉',e=>stat(e.t)?.y!=3],['v','收藏',e=>fav.has(e.t.u)],...(J.on?[['w','去過',e=>J.has(e.t.u)]]:[])];
 function calc(){
   res=TRAILS.map((t,i)=>{let d=1e9,h;for(const q of t.h){const x=dist(st.p,q);if(x<d){d=x;h=q}}return{t,i,d,h}}).filter(o=>o.d<=st.r);
   for(const[k,,f]of FL)if(st.f.includes(k))res=res.filter(f);
@@ -86,10 +87,12 @@ function base(w,H,c){
   n=0;if(st.r<=150)for(const o of['M','P','S'])for(const[q,f,x,y]of tags)if(q==o&&n<9&&!seen.has(f)&&put2(f,x,y,11,1)){seen.add(f);n++}
   g.restore();
 }
+// 觸控層：只蓋住圓圈，圈外照常捲動頁面
+const HIT=document.createElement('div');HIT.id='hit';HIT.setAttribute('aria-hidden','true');$('rad').append(HIT);
 const CC=[,'#8be09a','#8cc6fa','#ffb84d','#ff8a7d'];
 function radar(){
   const s=$('radar'),w=s.clientWidth,H=s.clientHeight,c=Math.min(w,H)/2-18,x=w/2,y=H/2;if(!w)return;s.setAttribute('viewBox',`0 0 ${w} ${H}`);
-  base(w,H,c);
+  HIT.style.width=HIT.style.height=2*c+'px';base(w,H,c);
   const k=c/st.r*111.195,kx=k*Math.cos(st.p[0]*Math.PI/180),X=l=>(x+(l-st.p[1])*kx).toFixed(1),Y=l=>(y-(l-st.p[0])*k).toFixed(1);
   let o=`<clipPath id="cp"><circle cx="${x}" cy="${y}" r="${c}"/></clipPath>`;
   for(const f of[1,.75,.5,.25])o+=`<circle cx="${x}" cy="${y}" r="${c*f}" fill="none" stroke="#e9f2dd" stroke-opacity="${f==1?.95:.35}"/>`;
@@ -103,6 +106,8 @@ function radar(){
     o+='</g>'}
   for(const e of v){const on=e.i==pick;
     o+=`<circle data-i="${e.i}" cx="${X(e.h[1])}" cy="${Y(e.h[0])}" r="${on?9:v.length>1000?1.6:v.length>400?2.5:v.length>150?3.5:4.5}" fill="${CC[e.t.lv]}" stroke="${on?'#fff':'#0a1713'}" stroke-width="${on?3:1}"/>`}
+  const W=v.filter(e=>J.has(e.t.u)); // 去過的步道：黃圈打勾，不擠時加上日期
+  for(const e of W){const a=+X(e.h[1]),b=+Y(e.h[0]);o+=`<g pointer-events="none"><circle cx="${a}" cy="${b}" r="8" fill="#ffce2e" stroke="${e.i==pick?'#fff':'#0a1713'}" stroke-width="${e.i==pick?3:1.5}"/><path d="M${a-3.6} ${b+.2}l2.6 2.7 4.8-5.4" fill="none" stroke="#14261d" stroke-width="2"/>${W.length<=8?`<text x="${a}" y="${b+22}" text-anchor="middle">${J.last(e.t.u)}</text>`:''}</g>`}
   o+=`<circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0a1713" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3.5" fill="#d3352b"/><text x="${x+5}" y="${y-c/2-4}">${+(st.r/2).toFixed(1)} km</text><text x="${x+5}" y="${y-c+16}">${st.r} km</text>`;
   if(st.home&&dist(st.p,st.home.p)<st.r)o+=`<circle cx="${X(st.home.p[1])}" cy="${Y(st.home.p[0])}" r="7" fill="#1668d6" stroke="#fff" stroke-width="3"/>`;
   s.innerHTML=o;
@@ -113,7 +118,7 @@ const facts=t=>[kk(t.k),t.up>=20&&t.r!=2?`爬升 ${t.up} 公尺`:'',t.lp?'環狀
 function card({t,i,d,h}){
   const s=stat(t),tl=tline(t);
   return`<li><button type="button" data-o="${i}"><h3>${esc(t.n)}</h3><div class="km">${fk(d)} <small>${dir(bear(st.p,h))}</small></div>
-${s?`<span class="st${s.y==3?' x':''}">${esc(s.n)}</span>`:''}<div class="ln"><span class="g" style="--c:var(--l${t.lv})">${LV[t.lv]}</span>　<b>${facts(t)}</b></div>
+${s?`<span class="st${s.y==3?' x':''}">${esc(s.n)}</span>`:''}${J.has(t.u)?`<span class="st went">去過 ${J.last(t.u)}</span>`:''}<div class="ln"><span class="g" style="--c:var(--l${t.lv})">${LV[t.lv]}</span>　<b>${facts(t)}</b></div>
 <div class="ln">${[esc(t.a),tl].filter(Boolean).join('・')}</div></button></li>`;
 }
 // 範圍 1～500 公里，滑桿用對數刻度，近距離才調得細
@@ -132,7 +137,7 @@ function draw(){
   if(pick!=null&&!shown.some(e=>e.i==pick))pick=null;
   peek();radar();save();
 }
-function peek(){const b=$('pk');b.hidden=pick==null;if(pick==null)return;const t=TRAILS[pick],e=shown.find(e=>e.i==pick);b.innerHTML=`<span><b>${esc(t.n)}</b><small>${LV[t.lv]}・${facts(t)}・離這裡 ${fk(e.d)}</small></span><i>看路線</i>`}
+function peek(){const b=$('pk');b.hidden=pick==null;if(pick==null)return;const t=TRAILS[pick],e=shown.find(e=>e.i==pick);b.innerHTML=`<span><b>${esc(t.n)}</b><small>${LV[t.lv]}・${facts(t)}・離這裡 ${fk(e.d)}${J.has(t.u)?'・去過 '+J.last(t.u):''}</small></span><i>看路線</i>`}
 function go(p,name){st.home=null;st.p=p;st.name=name;n=30;pick=null;$('place').value='';$('sug').hidden=true;say('目前位置：'+name);draw()}
 const near=p=>{let b,m=1e9;for(const t of TOWNS){const d=dist(p,[t[2],t[3]]);if(t[1]>4&&d<m){m=d;b=t}}return m<60?(b[4]||b[0])+'附近':'海上'};
 function gps(){
@@ -258,6 +263,7 @@ async function openMap(t,r){
   map.fitBounds(bb,{maxZoom:16});map.on('moveend',nets);nets();
   if(all.length){L.polyline(all,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(map);if(r.L.length)L.polyline(r.L,{color:'#d3352b',weight:4,interactive:false}).addTo(map);if(r.X.length)L.polyline(r.X,{color:'#d3352b',weight:4,dashArray:'2 8',interactive:false}).addTo(map)}
   t.h.forEach((p,i)=>L.marker(p,{icon:L.divIcon({className:'pin',iconSize:[26,26],html:i+1}),title:'入口 '+(i+1),keyboard:false}).addTo(map));
+  if(J.has(t.u))L.marker(t.h[0],{icon:L.divIcon({className:'wentpin',iconSize:null,html:'去過 '+J.last(t.u)}),keyboard:false,interactive:false}).addTo(map);
 }
 const RN={0:'還查不到這條的路線軌跡，圖上只標入口。',2:'虛線是補接或推算的路段，請依現場指標行走。',3:'目前只有部分路線的軌跡，其餘請依現場指標。'};
 async function open(i,push=1){
@@ -270,19 +276,19 @@ async function open(i,push=1){
 <div><dt>時間</dt><dd>${t.mi?span(t):t.tm?esc(t.tm):'未提供'}<small>${t.mi?(t.mo?'市府公告，單程':(t.lp?'走一圈':'單程')+'，推估'+(t.tm?`；官方建議 ${esc(t.tm)}`:'')):t.tm?'官方建議':'沒有足夠資料推估'}</small></dd></div>
 <div><dt>爬升</dt><dd>${t.up!=null&&t.r!=2?t.up+' 公尺':t.hi?t.hi-t.lo+' 公尺':'未提供'}<small>${t.hi?`${t.up!=null&&t.r!=2?'累計上坡':'高低差'}；海拔 ${t.lo??'?'}～${t.hi} 公尺`:''}</small></dd></div></dl>
 <section class="pf" id="pf" hidden><h3>高度變化</h3><svg role="img" aria-label="沿主線的高度剖面圖"></svg></section>
-<section><h3>出發前確認</h3><ul class="ck" id="ck"></ul></section>
+${J.on?'<section id="jr"></section>':''}<section><h3>出發前確認</h3><ul class="ck" id="ck"></ul></section>
 <section><h3>步道介紹</h3><p>${esc(intro(t))}</p>${t.d?`<p class="note">${t.ds?'摘自國家公園署簡介，內容較舊':t.src=='f'?'林業及自然保育署':'交通部觀光署'}</p>`:''}</section>
 <section id="tr"></section>
 <p class="note">${esc(t.a||'')}${t.st?`・離${esc(t.st[0])}直線 ${t.st[1]} 公里`:''}${t.pv?`・路面：${esc(t.pv)}`:''}${t.wc?'・市府標示部分路段適合輪椅':''}<br>${link('https://github.com/cslmedia/nearby-trails/issues/new?title='+encodeURIComponent('資料有誤：'+t.n+'（'+t.u+'）'),'回報資料錯誤')}（需要 GitHub 帳號）</p></div>
 <div class="go"><a href="${G}dir/?api=1&destination=${t.h[0][0]},${t.h[0][1]}" target="_blank" rel="noopener" id="nav">導航到入口</a><a href="${G}search/?api=1&query=${encodeURIComponent(t.n+' '+(t.a||''))}" target="_blank" rel="noopener">查評論與照片</a></div>`;
-  if(!d.open)d.showModal();d.scrollTop=0;checks();if(push)history.pushState({d:1},'','#t-'+t.u);
+  if(!d.open)d.showModal();d.scrollTop=0;checks();if(J.on)J.show(t);if(push)history.pushState({d:1},'','#t-'+t.u);
   // 有多個入口時，導航到離查詢位置最近的
   const h=[...t.h].sort((a,b)=>dist(st.p,a)-dist(st.p,b))[0];$('nav').href=`${G}dir/?api=1&destination=${h[0]},${h[1]}`;$('nav').textContent=t.hw>=.3?'導航到最近端點':t.h.length>1?`導航到入口 ${t.h.indexOf(h)+1}`:'導航到入口';
   await loadRT(cellOf(t));if(cur!=i)return;const r=route(t);profile(r?.p);
   if(r?.t||r?.e||r?.f)$('tr').innerHTML='<h3>怎麼去</h3>'+[r.e&&`起點：${esc(r.e[0])}<br>終點：${esc(r.e[1])}`,r.t&&esc(r.t),r.f&&'設施：'+esc(r.f)].filter(Boolean).map(x=>`<p>${x}</p>`).join('');
   openMap(t,r);
 }
-function shut(keep){stopWatch();if(map){map.remove();map=null}cur=null;if(!keep&&$('det').open)$('det').close()}
+function shut(keep){stopWatch();if(J.on)J.hide();if(map){map.remove();map=null}cur=null;if(!keep&&$('det').open)$('det').close()}
 function byHash(){const m=location.hash.match(/^#t-(\w+)$/),i=m?TRAILS.findIndex(t=>t.u==m[1]):-1;if(i>=0){if(cur!=i)open(i,0)}else if(cur!=null)shut()}
 const back=()=>history.state?.d?history.back():(history.replaceState(null,'',location.pathname+location.search),shut());
 $('det').addEventListener('cancel',e=>{e.preventDefault();back()});
@@ -329,8 +335,8 @@ let moved=0,drag=0,ges;const PT=new Map,R_=$('radar');
 const live_=()=>{calc();range();redraw()};
 const settle=()=>{n=30;st.name=near(st.p);say(st.home?`地圖中心：${st.name}，距離從這裡算`:'目前位置：'+st.name);draw()};
 function grab(){const q=[...PT.values()],m=[0,1].map(i=>q.reduce((s,p)=>s+p[i],0)/q.length);ges=q.length?{m,p:st.p,r:st.r,d:q[1]?Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]):0}:null}
-R_.addEventListener('pointerdown',e=>{if(e.button||PT.size>1)return;if(!PT.size)drag=0;PT.set(e.pointerId,[e.clientX,e.clientY]);R_.setPointerCapture(e.pointerId);grab()});
-R_.addEventListener('pointermove',e=>{
+HIT.addEventListener('pointerdown',e=>{if(e.button||PT.size>1)return;if(!PT.size)drag=0;PT.set(e.pointerId,[e.clientX,e.clientY]);HIT.setPointerCapture(e.pointerId);grab()});
+HIT.addEventListener('pointermove',e=>{
   if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);
   const q=[...PT.values()],mx=q.reduce((s,p)=>s+p[0],0)/q.length,my=q.reduce((s,p)=>s+p[1],0)/q.length,dx=mx-ges.m[0],dy=my-ges.m[1];
   if(!drag){if(q.length<2&&Math.hypot(dx,dy)<7)return;drag=q.length<2?1:2}
@@ -341,7 +347,7 @@ R_.addEventListener('pointermove',e=>{
   live_();
 });
 const drop=e=>{if(!PT.delete(e.pointerId))return;grab();if(PT.size||!drag)return;if(drag==3)settle();else{n=30;draw()}};
-for(const k of['pointerup','pointercancel'])R_.addEventListener(k,drop);
+for(const k of['pointerup','pointercancel'])HIT.addEventListener(k,drop);
 const zoom=f=>{st.r=fit(st.r*f);n=30;draw()};let wt;
 $('zi').onclick=()=>zoom(1/1.5);$('zo').onclick=()=>zoom(1.5);
 $('bk').onclick=()=>go(st.home.p,st.home.name);
@@ -354,7 +360,8 @@ $('sort').onchange=e=>{st.sort=e.target.value;n=30;draw()};
 $('more').onclick=()=>{n+=30;draw()};
 $('list').onclick=e=>{const b=e.target.closest('[data-o]');if(b)open(+b.dataset.o)};
 $('pk').onclick=()=>pick!=null&&open(pick);
-$('radar').onclick=e=>{if(drag)return;const b=$('radar').getBoundingClientRect();let m=26,k=null;for(const c of $('radar').querySelectorAll('[data-i]')){const d=Math.hypot(+c.getAttribute('cx')-(e.clientX-b.left),+c.getAttribute('cy')-(e.clientY-b.top));if(d<m){m=d;k=+c.dataset.i}}pick=k;peek();radar()};
+HIT.onclick=e=>{if(drag)return;const b=$('radar').getBoundingClientRect();let m=26,k=null;for(const c of $('radar').querySelectorAll('[data-i]')){const d=Math.hypot(+c.getAttribute('cx')-(e.clientX-b.left),+c.getAttribute('cy')-(e.clientY-b.top));if(d<m){m=d;k=+c.dataset.i}}pick=k;peek();radar()};
+if(J.on)J.init({T:TRAILS,draw,open,toast});else st.f=st.f.filter(k=>k!='w');
 say((st.home?'地圖中心：':'目前位置：')+st.name);draw();MAP(...MAP0);
 const ro=new ResizeObserver(redraw);ro.observe($('radar'));
 addEventListener('popstate',byHash);addEventListener('hashchange',byHash);byHash();

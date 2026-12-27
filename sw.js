@@ -1,5 +1,5 @@
 // 離線：程式與資料先抓新的，抓不到用存檔；地形、路線與圖磚看過就留著
-const V='v2',CORE=['./','style.css','app.js','data.js','leaflet.js','leaflet.css','map/roads.js','map/taiwan.webp','net/index.js','manifest.webmanifest','icon.png','icon-192.png'];
+const V='v2',CORE=['./','style.css','app.js','config.js','journal.js','data.js','leaflet.js','leaflet.css','map/roads.js','map/taiwan.webp','net/index.js','manifest.webmanifest','icon.png','icon-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open('core').then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const c=await caches.open('files'),m=await c.match('ver');if(!m||await m.text()!=V){await caches.delete('files');await(await caches.open('files')).put('ver',new Response(V))}await clients.claim()})()));
 const MAX=2500;

@@ -20,3 +20,9 @@ https://cslmedia.github.io/nearby-trails/
 地圖程式：Leaflet（BSD-2-Clause，見 `leaflet-LICENSE.txt`）
 
 資料整理於 2026-12-27。標「推估」的難度與時間為本站計算。封閉、申請與路況請以主管機關公告為準。
+
+## 步道紀錄（登入功能）
+
+`journal.js` 讓登入的人記下去過的步道、日期、文字、照片和影片。資料庫設定在 `setup/supabase.sql`，網址和可公開的金鑰填在 `config.js`；沒填就不會出現登入。網址後面加 `?trial=1` 可以試用，內容只存在自己的裝置。
+
+登入與儲存：supabase-js（MIT，見 `supabase-LICENSE.txt`）

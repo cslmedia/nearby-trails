@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<title>附近步道</title>
+<meta name="claude:search" content="台灣步道查詢手機網頁。定位或輸入地名後，由近到遠列出方圓 1 到 50 公里內的步道，可依難度、時間、環狀和離車站遠近篩選。點進步道有完整路線圖、高度剖面、封閉公告、日落提醒和 Google 地圖導航。首頁是一張以查詢位置為中心的地形方位圖。又稱步道地圖、登山路線查詢。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="查附近的步道：路線圖、難度、爬升、時間和封閉公告，一頁看完再出門。">
+<meta name="theme-color" content="#17402f">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="in">
+<h1>附近步道</h1>
+<div class="where">
+<div class="mode" id="mode" role="group" aria-label="查詢位置的方式"><button type="button" data-m="auto">手機自動定位</button><button type="button" data-m="manual">手動輸入</button></div>
+<div class="loc" id="loc"><input id="place" type="search" autocomplete="off" enterkeyhint="search" placeholder="鄉鎮、公園、路名或地標" aria-label="查詢位置"><div id="sug" hidden></div></div>
+<p id="msg" role="status"></p></div>
+<div class="map"><div id="rad"><canvas id="base" aria-hidden="true"></canvas><svg id="radar" role="img" aria-label="步道方位圖，中心是查詢位置，上方是北方，底圖為地形與道路"></svg></div>
+<button id="pk" type="button" hidden></button></div>
+<div class="rng"><label for="r">方圓 <output id="ro" for="r"></output></label><input id="r" type="range" min="1" max="50" step="1"><div class="pre" id="pre"></div></div>
+</div></header>
+<main>
+<div class="lv" id="lv" role="group" aria-label="難度篩選，可複選"></div>
+<div class="fl" id="fl" role="group" aria-label="其他條件"></div>
+<div class="bar"><h2 id="cnt" aria-live="polite"></h2><select id="sort" aria-label="排序"><option value="d">由近到遠</option><option value="lv">由易到難</option><option value="k">由短到長</option></select></div>
+<ul id="list"></ul><button id="more" class="wide" type="button" hidden>再列 30 條</button>
+</main>
+<footer><div>
+<h2>看懂這些資料</h2>
+<details><summary>難度怎麼分</summary>
+<p><b>輕鬆</b>：路好走，多半半天內走完。<b>一般</b>：有坡度，要穿好走的鞋。<b>進階</b>：陡或長，要有體力和裝備。<b>挑戰</b>：高山或長程，要有經驗並事先規劃。</p>
+<p>有政府分級的以政府分級為準：林業署 0～1 級算輕鬆、2 級一般、3 級進階、4 級以上挑戰；臺北市和臺中市採用市府分級，距離或爬升明顯較大時會調高。其他步道標「推估」，依長度、爬升、海拔和山徑標記計算，可能和你的感受差一級。</p></details>
+<details><summary>時間怎麼估</summary><p>標「市府公告」的是臺北市公布的單程時間。其他依距離和累計爬升推算，前面的數字是走得快，後面是走走停停，都不含休息、拍照和用餐。帶小孩或長輩請再加時間。</p></details>
+<details><summary>路線怎麼來</summary><p>優先用林業署、觀光署公布的軌跡，再用開放街圖補齊。實線是有軌跡的路段；虛線是依起訖點和周邊山徑補接的路段，還沒有人實地確認。岔路和改道請以現場指標為準。</p></details>
+<details><summary>資料來源與更新</summary>
+<p>步道、路線和地圖資料整理於 2026 年 12 月 27 日。封閉公告每次開啟時向農業部開放資料讀取，只涵蓋林業及自然保育署管理的步道。</p>
+<p>政府開放資料：農業部林業及自然保育署（步道、軌跡、路況）、交通部觀光署（步道）、內政部國家公園署（步道簡介）、臺北市大地工程處、臺中市觀光旅遊局、臺南市觀光旅遊局（步道名單）、內政部國土測繪中心（電子地圖、正射影像）。依政府資料開放授權條款使用。</p>
+<p>步道、道路和地標：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a>（ODbL）。它是志工共同維護的公開資料。地形：Terrain Tiles 高程資料。導航：Google 地圖。</p></details>
+<p class="end">本站整理公開資料供行程參考，不能取代現場公告和你的判斷。山上遇險請撥 112 或 119。</p>
+</div></footer>
+<dialog id="det" aria-labelledby="dn"></dialog>
+<div id="toast" role="status"></div>
+<script>window.MAP=(k,o)=>(window.MAP0=[k,o]);window.RT=(k,o)=>{}</script>
+<script src="map/roads.js"></script><script src="net/index.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>

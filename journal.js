@@ -57,7 +57,7 @@ async function signIn(p){
   try{sessionStorage.trailback=location.hash}catch{}
   try{await(await backend()).signIn(p)}catch{A.toast('登入沒有成功，請檢查網路再試一次')}
 }
-const gate=t=>`<p>${t}</p><div class="jb">${(trial?['google']:CFG.providers||['google']).map(p=>`<button type="button" class="wide" data-j="in" data-p="${esc(p)}">${trial?'開始試用':`用 ${PN[p]||esc(p)} 登入`}</button>`).join('')}</div><p class="note">${trial?'試用版不用登入，內容只存在這支手機。':'紀錄、照片和影片只有你自己看得到。我們只用你的名字和電子郵件辨識帳號。'}</p>`;
+const gate=t=>`<p>${t}</p><div class="jb">${(trial?['google']:CFG.providers||['google']).map(p=>`<button type="button" class="wide" data-j="in" data-p="${esc(p)}">${trial?'開始試用':`用 ${PN[p]||esc(p)} 登入`}</button>`).join('')}</div><p class="note">${trial?'試用版不用登入，內容只存在這支手機。':'其他使用者看不到你的紀錄、照片和影片。我們只用你的名字和電子郵件辨識帳號。<a href="privacy.html" target="_blank" rel="noopener">隱私說明</a>'}</p>`;
 
 // ---- 縮小照片：最長邊 2048，順便去掉照片裡的定位資訊 ----
 async function shrink(f){
@@ -142,7 +142,7 @@ function mine(){
   const e=$('log'),n=new Set(V.map(v=>v.trail)).size;
   e.innerHTML=`<div class="dt"><button type="button" data-j="x" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="lt">我的步道</h2></div><div class="db">`+(me?`<p>${V.length?`去過 ${n} 條步道，共 ${V.length} 筆紀錄。`:state=='load'?'讀取中…':state=='err'?'讀不到紀錄，請檢查網路。':'還沒有紀錄。打開一條步道，按「記一筆」就會出現在這裡和地圖上。'}</p>
 <ul class="jl">${V.map(v=>`<li><button type="button" data-j="go" data-u="${esc(v.trail)}"><b>${esc(A.T.find(t=>t.u==v.trail)?.n||v.name)}</b><span>${day(v.day)}${v.media.length?`・${v.media.length} 個檔案`:''}</span>${v.note?`<small>${esc(v.note.slice(0,60))}${v.note.length>60?'…':''}</small>`:''}</button></li>`).join('')}</ul>
-<section class="jb"><p class="note">${trial?'試用版，內容只存在這支手機。':`登入身分：${esc(me.name)}。紀錄只有你自己看得到。`}</p><button type="button" class="wide" data-j="out">登出</button><button type="button" class="wide bad" data-j="bye">刪除帳號和所有紀錄</button></section>`:gate('登入後，去過的步道會列在這裡，也會標在地圖上。'))+'</div>';
+<section class="jb"><p class="note">${trial?'試用版，內容只存在這支手機。':`登入身分：${esc(me.name)}。其他使用者看不到你的紀錄。<a href="privacy.html" target="_blank" rel="noopener">隱私說明</a>`}</p><button type="button" class="wide" data-j="out">登出</button><button type="button" class="wide bad" data-j="bye">刪除帳號和所有紀錄</button></section>`:gate('登入後，去過的步道會列在這裡，也會標在地圖上。'))+'</div>';
 }
 function head(){const b=$('mine');if(b){b.hidden=!on;b.textContent=me?'我的步道':trial?'試用紀錄':'登入'}}
 
